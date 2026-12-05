@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>typepractice — a minimal typing test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#323437; --bg2:#2c2e31; --sub:#646669; --sub2:#4a4c4f;
+  --text:#d1d0c5; --yellow:#e2b714; --red:#ca4754; --green:#7eb17e;
+  --card:#2c2e31;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;min-height:100vh}
+a{color:var(--yellow)}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:28px}
+.logo{font-size:28px;font-weight:700;color:var(--yellow);letter-spacing:-1px;cursor:pointer;user-select:none}
+.logo span{color:var(--text)}
+.tagline{color:var(--sub);font-size:13px}
+header .spacer{flex:1}
+.navbtn{background:none;border:none;color:var(--sub);font-family:inherit;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:6px}
+.navbtn:hover{color:var(--text)}
+.navbtn.active{color:var(--yellow)}
+/* mode bar */
+.modebar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:var(--card);border-radius:10px;padding:8px 12px;margin-bottom:26px;font-size:14px}
+.modebar .sep{color:var(--sub2);margin:0 8px;user-select:none}
+.mbtn{background:none;border:none;color:var(--sub);font-family:inherit;font-size:14px;cursor:pointer;padding:4px 8px;border-radius:6px}
+.mbtn:hover{color:var(--text)}
+.mbtn.active{color:var(--yellow)}
+.mbtn.toggle.on{color:var(--yellow)}
+/* live stats */
+.stats{display:flex;gap:34px;font-size:15px;margin-bottom:10px;min-height:24px}
+.stats .num{color:var(--yellow);font-size:26px;font-weight:700}
+.stats .lbl{color:var(--sub);font-size:12px}
+.stats .stat{display:flex;flex-direction:column}
+/* typing area */
+#wordsBox{position:relative;outline:none;cursor:text;user-select:none}
+#words{font-size:24px;line-height:2.05;letter-spacing:.5px;word-break:break-word;min-height:120px}
+#words .ch{color:var(--sub);border-radius:3px}
+#words .ch.correct{color:var(--text)}
+#words .ch.incorrect{color:var(--red)}
+#words .ch.extra{color:#a13b45}
+#words .ch.current{background:rgba(226,183,20,.12)}
+#caret{position:absolute;width:3px;height:30px;background:var(--yellow);border-radius:2px;transition:left .08s ease,top .08s ease;animation:blink 1.1s steps(1) infinite;pointer-events:none}
+@keyframes blink{50%{opacity:0}}
+#focusHint{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+#focusHint kbd{background:var(--sub2);color:var(--text);border-radius:4px;padding:1px 7px;font-family:inherit}
+.actions{display:flex;gap:10px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+.abtn{background:var(--card);color:var(--sub);border:none;font-family:inherit;font-size:14px;padding:9px 16px;border-radius:8px;cursor:pointer}
+.abtn:hover{color:var(--yellow)}
+/* results */
+#results{display:none}
+.res-top{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 20px}
+.res-big .num{font-size:64px;font-weight:700;color:var(--yellow);line-height:1}
+.res-big .lbl{color:var(--sub);font-size:13px;margin-top:4px}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.res-cell{background:var(--card);border-radius:10px;padding:14px}
+.res-cell .v{font-size:24px;font-weight:700;color:var(--text)}
+.res-cell .k{color:var(--sub);font-size:12px;margin-top:4px}
+canvas.chart{width:100%;height:150px;background:var(--card);border-radius:10px;display:block}
+.chart-title{color:var(--sub);font-size:13px;margin:18px 0 8px}
+/* history */
+section{margin-top:56px}
+h2{font-size:18px;color:var(--text);margin-bottom:14px}
+h2 span{color:var(--sub);font-size:13px;font-weight:400}
+.bests{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.best{background:var(--card);border-radius:10px;padding:14px}
+.best .v{font-size:22px;font-weight:700;color:var(--yellow)}
+.best .k{color:var(--sub);font-size:12px;margin-top:4px}
+.totals{display:flex;gap:28px;flex-wrap:wrap;color:var(--sub);font-size:14px;margin-bottom:18px}
+.totals b{color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--sub);text-align:left;padding:8px 6px;border-bottom:1px solid var(--sub2);font-weight:400}
+td{padding:8px 6px;border-bottom:1px solid #3a3c3f;color:var(--text)}
+td .del{background:none;border:none;color:var(--red);cursor:pointer;font-family:inherit;font-size:14px}
+.empty{color:var(--sub);font-size:14px;padding:12px 0}
+footer{margin-top:60px;color:var(--sub2);font-size:12px;text-align:center}
+@media(max-width:640px){#words{font-size:19px}.res-big .num{font-size:46px}.stats .num{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" id="logo">type<span>practice</span></div>
+    <div class="tagline">a minimal typing test</div>
+    <div class="spacer"></div>
+    <button class="navbtn active" id="navTest">typing test</button>
+    <button class="navbtn" id="navHistory">history</button>
+  </header>
+
+  <div id="testView">
+    <div class="modebar" id="modebar">
+      <button class="mbtn" data-mode="time">time</button>
+      <button class="mbtn" data-mode="words">words</button>
+      <button class="mbtn" data-mode="quote">quote</button>
+      <span class="sep">|</span>
+      <span id="optTime">
+        <button class="mbtn opt" data-opt="15">15</button>
+        <button class="mbtn opt" data-opt="30">30</button>
+        <button class="mbtn opt" data-opt="60">60</button>
+        <button class="mbtn opt" data-opt="120">120</button>
+      </span>
+      <span id="optWords" style="display:none">
+        <button class="mbtn opt" data-opt="10">10</button>
+        <button class="mbtn opt" data-opt="25">25</button>
+        <button class="mbtn opt" data-opt="50">50</button>
+        <button class="mbtn opt" data-opt="100">100</button>
+      </span>
+      <span class="sep">|</span>
+      <button class="mbtn toggle" id="tglPunct">@ punctuation</button>
+      <button class="mbtn toggle" id="tglNumbers"># numbers</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="num" id="statWpm">0</span><span class="lbl">wpm</span></div>
+      <div class="stat"><span class="num" id="statAcc">100</span><span class="lbl">acc</span></div>
+      <div class="stat"><span class="num" id="statTime">30</span><span class="lbl" id="statTimeLbl">sec</span></div>
+    </div>
+
+    <div id="wordsBox" tabindex="0">
+      <div id="words"></div>
+      <div id="caret"></div>
+    </div>
+    <div id="focusHint"><kbd>tab</kbd> — restart test &nbsp;·&nbsp; <kbd>esc</kbd> — new test</div>
+    <div class="actions">
+      <button class="abtn" id="btnRestart">↻ restart (tab)</button>
+      <button class="abtn" id="btnNew">new test (esc)</button>
+    </div>
+
+    <div id="results">
+      <div class="res-top">
+        <div class="res-big"><div class="num" id="rWpm">0</div><div class="lbl">wpm</div></div>
+        <div class="res-big"><div class="num" id="rAcc" style="color:var(--text)">0%</div><div class="lbl">accuracy</div></div>
+      </div>
+      <div class="res-grid">
+        <div class="res-cell"><div class="v" id="rRaw">0</div><div class="k">raw wpm</div></div>
+        <div class="res-cell"><div class="v" id="rCons">0%</div><div class="k">consistency</div></div>
+        <div class="res-cell"><div class="v" id="rChars">0/0/0/0</div><div class="k">correct / incorrect / extra / missed</div></div>
+        <div class="res-cell"><div class="v" id="rTime">0s</div><div class="k">time</div></div>
+        <div class="res-cell"><div class="v" id="rMode">time 30</div><div class="k">test type</div></div>
+      </div>
+      <div class="chart-title">wpm over time</div>
+      <canvas class="chart" id="chartWpm" width="960" height="150"></canvas>
+      <div class="actions">
+        <button class="abtn" id="btnNext">next test →</button>
+        <button class="abtn" id="btnRepeat">repeat test</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="historyView" style="display:none">
+    <h2>history <span>— saved in this browser only (localStorage)</span></h2>
+    <div class="bests" id="bests"></div>
+    <div class="totals" id="totals"></div>
+    <div class="chart-title">wpm — last 30 tests</div>
+    <canvas class="chart" id="chartHist" width="960" height="150"></canvas>
+    <div class="chart-title">recent tests</div>
+    <div id="recentList"></div>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="abtn" id="btnClearHist">clear all history</button>
+    </div>
+  </section>
+
+  <footer>typepractice — built for personal typing practice · history lives in your browser, not on a server</footer>
+</div>
+<script>
+const WORDS = ("the of and to in is you that it he was for on are as with his they I at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run").split(" ");
+const QUOTES = [
+  {text:"The only way to do great work is to love what you do.", author:"Steve Jobs"},
+  {text:"It does not matter how slowly you go as long as you do not stop.", author:"Confucius"},
+  {text:"Success is not final, failure is not fatal: it is the courage to continue that counts.", author:"Winston Churchill"},
+  {text:"The best time to plant a tree was twenty years ago. The second best time is now.", author:"Proverb"},
+  {text:"Everything you can imagine is real.", author:"Pablo Picasso"},
+  {text:"Simplicity is the soul of efficiency.", author:"Austin Freeman"},
+  {text:"What we think, we become.", author:"Buddha"},
+  {text:"The future depends on what you do today.", author:"Mahatma Gandhi"},
+  {text:"Do not wait to strike till the iron is hot, but make it hot by striking.", author:"William Butler Yeats"},
+  {text:"A journey of a thousand miles begins with a single step.", author:"Lao Tzu"},
+  {text:"Whether you think you can or you think you cannot, you are right.", author:"Henry Ford"},
+  {text:"Practice does not make perfect. Perfect practice makes perfect.", author:"Vince Lombardi"}
+];
+const PUNCT = [".", ",", "!", "?", ";", ":", "'", '"'];
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+const state = {
+  mode: "time", timeOpt: 30, wordsOpt: 50,
+  punct: false, numbers: false,
+  chars: [],       // {ch, status: ''|'correct'|'incorrect'|'extra', typed}
+  idx: 0, started: false, finished: false,
+  startTs: 0, elapsed: 0, timerId: null,
+  correct: 0, incorrect: 0, extra: 0,
+  wpmSamples: [], lastSampleSec: 0,
+  currentText: "", quoteAuthor: ""
+};
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+function pickWords(n){
+  const out = [];
+  for(let i=0;i<n;i++) out.push(WORDS[rnd(WORDS.length)]);
+  return out;
+}
+function applyPunctNumbers(words){
+  let out = words.slice();
+  if(state.numbers){
+    for(let i=0;i<out.length;i++){
+      if(Math.random()<0.12) out[i] = String(rnd(100));
+    }
+  }
+  if(state.punct){
+    out = out.map((w,i)=>{
+      let x = w;
+      if(Math.random()<0.12) x = x[0].toUpperCase()+x.slice(1);
+      if(Math.random()<0.15) x += PUNCT[rnd(PUNCT.length)];
+      return x;
+    });
+    if(out.length && !/[.!?]$/.test(out[out.length-1])) out[out.length-1] += ".";
+  }
+  return out;
+}
+function buildTest(){
+  let text = "";
+  if(state.mode === "quote"){
+    const q = QUOTES[rnd(QUOTES.length)];
+    text = q.text; state.quoteAuthor = q.author;
+  } else if(state.mode === "words"){
+    text = applyPunctNumbers(pickWords(state.wordsOpt)).join(" ");
+  } else {
+    text = applyPunctNumbers(pickWords(200)).join(" ");
+  }
+  state.currentText = text;
+  state.chars = [...text].map(ch => ({ch, status:"", typed:""}));
+  state.idx = 0; state.started = false; state.finished = false;
+  state.elapsed = 0; state.correct = 0; state.incorrect = 0; state.extra = 0;
+  state.wpmSamples = []; state.lastSampleSec = 0;
+  clearInterval(state.timerId); state.timerId = null;
+  $("#statWpm").textContent = "0";
+  $("#statAcc").textContent = "100";
+  $("#statTime").textContent = state.mode === "time" ? state.timeOpt : state.chars.length;
+  $("#statTimeLbl").textContent = state.mode === "time" ? "sec" : "chars";
+  $("#results").style.display = "none";
+  renderWords();
+  updateCaret();
+}
+function renderWords(){
+  const box = $("#words");
+  box.innerHTML = "";
+  state.chars.forEach((c,i)=>{
+    const s = document.createElement("span");
+    s.className = "ch" + (c.status ? " "+c.status : "") + (i===state.idx ? " current" : "");
+    s.textContent = c.ch === " " ? "\u00a0" : c.ch;
+    box.appendChild(s);
+  });
+}
+function updateCaret(){
+  const box = $("#words"), caret = $("#caret");
+  const spans = box.children;
+  let target = spans[state.idx] || spans[spans.length-1];
+  if(!target){ caret.style.display="none"; return; }
+  caret.style.display = "block";
+  const br = box.getBoundingClientRect(), tr = target.getBoundingClientRect();
+  if(state.idx >= state.chars.length){
+    caret.style.left = (tr.right - br.left + 2) + "px";
+    caret.style.top = (tr.top - br.top - 2) + "px";
+  } else {
+    caret.style.left = (tr.left - br.left - 2) + "px";
+    caret.style.top = (tr.top - br.top - 2) + "px";
+  }
+}
+function currentWpm(){
+  if(state.elapsed <= 0) return 0;
+  return Math.round((state.correct/5) / (state.elapsed/60));
+}
+function currentRaw(){
+  if(state.elapsed <= 0) return 0;
+  const typed = state.correct + state.incorrect + state.extra;
+  return Math.round((typed/5) / (state.elapsed/60));
+}
+function accuracy(){
+  const typed = state.correct + state.incorrect + state.extra;
+  if(typed === 0) return 100;
+  return Math.round(state.correct/typed*100);
+}
+function startTimer(){
+  state.started = true;
+  state.startTs = Date.now();
+  state.timerId = setInterval(()=>{
+    state.elapsed = (Date.now()-state.startTs)/1000;
+    const sec = Math.floor(state.elapsed);
+    if(state.mode === "time"){
+      const left = Math.max(0, state.timeOpt - sec);
+      $("#statTime").textContent = left;
+      if(left <= 0){ finish(); return; }
+    } else {
+      $("#statTime").textContent = state.chars.length - state.idx;
+    }
+    $("#statWpm").textContent = currentWpm();
+    $("#statAcc").textContent = accuracy();
+    if(sec > state.lastSampleSec){
+      state.lastSampleSec = sec;
+      state.wpmSamples.push(currentWpm());
+    }
+  }, 100);
+}
+
+function finish(){
+  if(state.finished) return;
+  state.finished = true;
+  clearInterval(state.timerId); state.timerId = null;
+  state.elapsed = Math.max(state.elapsed, (Date.now()-state.startTs)/1000 || 0.01, 1);
+  const missed = state.chars.filter(c=>!c.status && c.ch!==" ").length
+    + state.chars.filter(c=>!c.status && c.ch===" ").length;
+  const res = {
+    date: new Date().toISOString(),
+    mode: state.mode === "time" ? "time "+state.timeOpt+"s" : state.mode === "words" ? "words "+state.wordsOpt : "quote",
+    wpm: currentWpm(), raw: currentRaw(), acc: accuracy(),
+    correct: state.correct, incorrect: state.incorrect, extra: state.extra, missed,
+    time: Math.round(state.elapsed*10)/10,
+    consistency: consistency(),
+    samples: state.wpmSamples.slice()
+  };
+  saveResult(res);
+  showResults(res);
+}
+function consistency(){
+  const s = state.wpmSamples;
+  if(s.length < 2) return 100;
+  const mean = s.reduce((a,b)=>a+b,0)/s.length;
+  if(mean === 0) return 100;
+  const sd = Math.sqrt(s.reduce((a,b)=>a+(b-mean)*(b-mean),0)/s.length);
+  return Math.max(0, Math.round((1 - sd/mean)*100));
+}
+function showResults(r){
+  $("#rWpm").textContent = r.wpm;
+  $("#rAcc").textContent = r.acc + "%";
+  $("#rRaw").textContent = r.raw;
+  $("#rCons").textContent = r.consistency + "%";
+  $("#rChars").textContent = r.correct+"/"+r.incorrect+"/"+r.extra+"/"+r.missed;
+  $("#rTime").textContent = r.time + "s";
+  $("#rMode").textContent = r.mode + (state.mode==="quote" ? " — "+state.quoteAuthor : "");
+  $("#results").style.display = "block";
+  drawChart($("#chartWpm"), r.samples.length ? r.samples : [r.wpm], "#e2b714");
+  $("#results").scrollIntoView({behavior:"smooth", block:"nearest"});
+  renderHistory();
+}
+function drawChart(canvas, data, color){
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = "#3a3c3f"; ctx.lineWidth = 1;
+  for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(0,H*i/4); ctx.lineTo(W,H*i/4); ctx.stroke(); }
+  if(!data.length) return;
+  const max = Math.max(...data, 10);
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x = data.length===1 ? W/2 : 10 + i*(W-20)/(data.length-1);
+    const y = H - 10 - (v/max)*(H-20);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = color;
+  data.forEach((v,i)=>{
+    const x = data.length===1 ? W/2 : 10 + i*(W-20)/(data.length-1);
+    const y = H - 10 - (v/max)*(H-20);
+    ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+  });
+}
+function onKey(e){
+  if(e.key === "Tab"){ e.preventDefault(); buildTest(); return; }
+  if(e.key === "Escape"){ e.preventDefault(); buildTest(); return; }
+  if(state.finished) return;
+  if(e.key === "Backspace"){
+    e.preventDefault();
+    if(state.idx === 0) return;
+    state.idx--;
+    const c = state.chars[state.idx];
+    if(c.status === "correct") state.correct--;
+    else if(c.status === "incorrect") state.incorrect--;
+    else if(c.status === "extra"){ state.extra--; state.chars.splice(state.idx,1); }
+    c.status = ""; c.typed = "";
+    renderWords(); updateCaret(); return;
+  }
+  if(e.key.length !== 1) return;
+  if(!state.started) startTimer();
+  if(state.mode === "time" && state.elapsed >= state.timeOpt) return;
+  const expected = state.chars[state.idx];
+  if(!expected){
+    // words/quote: already at end
+    if(state.mode !== "time") finish();
+    return;
+  }
+  if(e.key === expected.ch){
+    expected.status = "correct"; state.correct++;
+  } else if(expected.ch === " "){
+    expected.status = "incorrect"; state.incorrect++;
+  } else {
+    // wrong char on a letter: mark incorrect, but if it is an extra keystroke
+    // past the word end it counts as extra — here keep it simple: incorrect
+    expected.status = "incorrect"; state.incorrect++;
+  }
+  expected.typed = e.key;
+  state.idx++;
+  if(state.mode === "time" && state.idx >= state.chars.length){
+    // ran out of words mid-test: append a fresh batch
+    const more = applyPunctNumbers(pickWords(100)).join(" ");
+    state.chars.push({ch:" ", status:"", typed:""});
+    [...more].forEach(ch => state.chars.push({ch, status:"", typed:""}));
+  }
+  renderWords(); updateCaret();
+  if(state.mode !== "time" && state.idx >= state.chars.length) finish();
+}
+window.addEventListener("keydown", onKey);
+window.addEventListener("resize", updateCaret);
+$("#wordsBox").addEventListener("click", ()=>{ $("#wordsBox").focus(); updateCaret(); });
+$("#btnRestart").addEventListener("click", buildTest);
+$("#btnNew").addEventListener("click", buildTest);
+$("#btnNext").addEventListener("click", buildTest);
+$("#btnRepeat").addEventListener("click", buildTest);
+$("#logo").addEventListener("click", ()=>{ showView("test"); buildTest(); });
+
+/* ---- history (localStorage) ---- */
+const LS_KEY = "tp_history_v1";
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); }catch(e){ return []; }
+}
+function saveResult(r){
+  const h = loadHistory();
+  h.unshift(r);
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(h.slice(0,200))); }catch(e){}
+}
+function renderHistory(){
+  const h = loadHistory();
+  const bests = {};
+  ["time 15s","time 30s","time 60s","time 120s","words 10","words 25","words 50","words 100","quote"].forEach(k=>bests[k]=0);
+  h.forEach(r=>{ if(bests[r.mode] !== undefined) bests[r.mode] = Math.max(bests[r.mode], r.wpm); });
+  $("#bests").innerHTML = Object.entries(bests).map(([k,v])=>
+    `<div class="best"><div class="v">${v||"—"}</div><div class="k">best · ${k}</div></div>`).join("");
+  const totalTests = h.length;
+  const totalMin = h.reduce((a,r)=>a+r.time,0)/60;
+  const avg = totalTests ? Math.round(h.reduce((a,r)=>a+r.wpm,0)/totalTests) : 0;
+  const best = totalTests ? Math.max(...h.map(r=>r.wpm)) : 0;
+  $("#totals").innerHTML = `<span>tests: <b>${totalTests}</b></span><span>time typed: <b>${totalMin.toFixed(1)} min</b></span><span>average wpm: <b>${avg}</b></span><span>best wpm: <b>${best}</b></span>`;
+  drawChart($("#chartHist"), h.slice(0,30).reverse().map(r=>r.wpm), "#e2b714");
+  const list = $("#recentList");
+  if(!h.length){ list.innerHTML = `<div class="empty">No tests yet — finish a test and it will show up here.</div>`; return; }
+  list.innerHTML = `<table><thead><tr><th>date</th><th>mode</th><th>wpm</th><th>raw</th><th>acc</th><th>consistency</th><th>time</th><th></th></tr></thead><tbody>${
+    h.slice(0,50).map((r,i)=>`<tr><td>${new Date(r.date).toLocaleString()}</td><td>${r.mode}</td><td>${r.wpm}</td><td>${r.raw}</td><td>${r.acc}%</td><td>${r.consistency}%</td><td>${r.time}s</td><td><button class="del" data-i="${i}" title="delete">✕</button></td></tr>`).join("")
+  }</tbody></table>`;
+  list.querySelectorAll(".del").forEach(btn=>btn.addEventListener("click", ()=>{
+    const hh = loadHistory(); hh.splice(Number(btn.dataset.i),1);
+    localStorage.setItem(LS_KEY, JSON.stringify(hh)); renderHistory();
+  }));
+}
+$("#btnClearHist").addEventListener("click", ()=>{
+  if(confirm("Clear all typing history?")){ localStorage.removeItem(LS_KEY); renderHistory(); }
+});
+/* ---- modes ---- */
+function syncModeBar(){
+  $$("#modebar [data-mode]").forEach(b=>b.classList.toggle("active", b.dataset.mode===state.mode));
+  $("#optTime").style.display = state.mode==="time" ? "" : "none";
+  $("#optWords").style.display = state.mode==="words" ? "" : "none";
+  $$("#optTime .opt").forEach(b=>b.classList.toggle("active", Number(b.dataset.opt)===state.timeOpt));
+  $$("#optWords .opt").forEach(b=>b.classList.toggle("active", Number(b.dataset.opt)===state.wordsOpt));
+  $("#tglPunct").classList.toggle("on", state.punct);
+  $("#tglNumbers").classList.toggle("on", state.numbers);
+}
+$$("#modebar [data-mode]").forEach(b=>b.addEventListener("click", ()=>{
+  state.mode = b.dataset.mode; syncModeBar(); buildTest();
+}));
+$$("#optTime .opt").forEach(b=>b.addEventListener("click", ()=>{
+  state.timeOpt = Number(b.dataset.opt); syncModeBar(); buildTest();
+}));
+$$("#optWords .opt").forEach(b=>b.addEventListener("click", ()=>{
+  state.wordsOpt = Number(b.dataset.opt); syncModeBar(); buildTest();
+}));
+$("#tglPunct").addEventListener("click", ()=>{ state.punct=!state.punct; syncModeBar(); buildTest(); });
+$("#tglNumbers").addEventListener("click", ()=>{ state.numbers=!state.numbers; syncModeBar(); buildTest(); });
+/* ---- views ---- */
+function showView(v){
+  $("#testView").style.display = v==="test" ? "" : "none";
+  $("#historyView").style.display = v==="history" ? "" : "none";
+  $("#navTest").classList.toggle("active", v==="test");
+  $("#navHistory").classList.toggle("active", v==="history");
+  if(v==="history") renderHistory();
+}
+$("#navTest").addEventListener("click", ()=>showView("test"));
+$("#navHistory").addEventListener("click", ()=>showView("history"));
+/* ---- init ---- */
+syncModeBar();
+buildTest();
+renderHistory();
+</script>
+</body>
+</html>
