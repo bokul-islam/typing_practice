@@ -38,7 +38,7 @@ header .spacer{flex:1}
 .stats .lbl{color:var(--sub);font-size:12px}
 .stats .stat{display:flex;flex-direction:column}
 /* typing area */
-#wordsBox{position:relative;outline:none;cursor:text;user-select:none}
+#wordsBox{position:relative;outline:none;cursor:text;user-select:none;height:calc(24px * 2.05 * 3);overflow:hidden}
 #words{font-size:24px;line-height:2.05;letter-spacing:.5px;word-break:break-word;min-height:120px}
 #words .ch{color:var(--sub);border-radius:3px}
 #words .ch.correct{color:var(--text)}
@@ -79,7 +79,7 @@ td{padding:8px 6px;border-bottom:1px solid #3a3c3f;color:var(--text)}
 td .del{background:none;border:none;color:var(--red);cursor:pointer;font-family:inherit;font-size:14px}
 .empty{color:var(--sub);font-size:14px;padding:12px 0}
 footer{margin-top:60px;color:var(--sub2);font-size:12px;text-align:center}
-@media(max-width:640px){#words{font-size:19px}.res-big .num{font-size:46px}.stats .num{font-size:21px}}
+@media(max-width:640px){#words{font-size:19px}#wordsBox{height:calc(19px * 2.05 * 3)}.res-big .num{font-size:46px}.stats .num{font-size:21px}}
 </style>
 </head>
 <body>
@@ -257,19 +257,27 @@ function renderWords(){
   });
 }
 function updateCaret(){
-  const box = $("#words"), caret = $("#caret");
+  const box = $("#words"), caret = $("#caret"), wrap = $("#wordsBox");
   const spans = box.children;
   let target = spans[state.idx] || spans[spans.length-1];
   if(!target){ caret.style.display="none"; return; }
   caret.style.display = "block";
-  const br = box.getBoundingClientRect(), tr = target.getBoundingClientRect();
+  // 1) scroll the words box itself so the current line stays visible:
+  // keep one line of context above it (current line = middle of 3 lines).
+  // The page itself never scrolls — only this box moves.
+  const wr0 = wrap.getBoundingClientRect();
+  const tr0 = target.getBoundingClientRect();
+  const lineH = tr0.height || 49;
+  const lineTopInContent = (tr0.top - wr0.top) + wrap.scrollTop;
+  wrap.scrollTop = Math.max(0, lineTopInContent - lineH);
+  // 2) position the caret inside the (now scrolled) box
+  const wr = wrap.getBoundingClientRect(), tr = target.getBoundingClientRect();
   if(state.idx >= state.chars.length){
-    caret.style.left = (tr.right - br.left + 2) + "px";
-    caret.style.top = (tr.top - br.top - 2) + "px";
+    caret.style.left = (tr.right - wr.left + 2) + "px";
   } else {
-    caret.style.left = (tr.left - br.left - 2) + "px";
-    caret.style.top = (tr.top - br.top - 2) + "px";
+    caret.style.left = (tr.left - wr.left - 2) + "px";
   }
+  caret.style.top = (tr.top - wr.top - 2) + "px";
 }
 function currentWpm(){
   if(state.elapsed <= 0) return 0;
